@@ -42,7 +42,7 @@
   .privacyBox{background:linear-gradient(90deg,rgba(52,211,153,.16),rgba(139,92,246,.16));border:1px solid rgba(52,211,153,.45);border-radius:18px;padding:12px 16px;display:flex;gap:12px;align-items:center;font-size:15px}
   .privacyBox b{color:#a7f3d0}
   .lock{font-size:24px}
-  .tabs{max-width:1440px;margin:14px auto 0;padding:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tabs{max-width:1440px;margin:14px auto 0;padding:0 16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
   .tab{min-height:58px;border-radius:19px;border:1px solid var(--line);background:var(--card);font-size:18px;font-weight:850;color:var(--mut)}
   .tab.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-color:transparent}
   main{max-width:1440px;margin:0 auto;padding:14px 16px 40px;display:grid;grid-template-columns:minmax(320px,560px) 1fr;gap:18px;align-items:start}
@@ -99,6 +99,11 @@
   .bigExport{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .bigExport .btn{min-height:60px;font-size:17px}
   footer{max-width:1440px;margin:0 auto;padding:0 16px 44px;color:var(--mut);font-size:13.5px;line-height:1.55}
+  .tplGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:9px;max-height:430px;overflow:auto;padding:2px}
+  .tplBtn{text-align:left;border:1px solid var(--line);background:#10101d;border-radius:16px;padding:11px 12px;min-height:76px;color:var(--txt)}
+  .tplBtn b{display:block;font-size:15px;line-height:1.25}
+  .tplBtn span{display:block;color:var(--mut);font-size:12.5px;line-height:1.35;margin-top:4px}
+  .tplBtn.on{border-color:var(--acc2);box-shadow:0 0 0 2px rgba(236,72,153,.4);background:#241329}
   [hidden]{display:none!important}
   @media (max-width:980px){
     main{grid-template-columns:1fr}
@@ -132,7 +137,8 @@
     .tools{margin-top:9px;gap:6px}
     .chip{min-height:42px;padding:7px 11px;font-size:14px}
     .status{margin-top:9px;padding:8px 11px;font-size:13.5px;min-height:0}
-    .tab{min-height:52px}
+    .tab{min-height:52px;font-size:15px;padding:6px 4px}
+    .tplGrid{grid-template-columns:1fr 1fr;max-height:360px}
   }
   @media (max-width:420px){.grid2{grid-template-columns:1fr}.bigExport{grid-template-columns:1fr}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -144,7 +150,7 @@
     <div class="logoMark" aria-hidden="true">▶</div>
     <div>
       <h1>Video Editor Multiverso</h1>
-      <div class="sub">Editor privado de fotos y videos · sin cuenta · sin subir nada</div>
+      <div class="sub">Editor privado de fotos y videos · crear desde foto · sin cuenta · sin subir nada</div>
     </div>
     <div class="headSpacer"></div>
     <button class="btn" id="btnInstallTop" type="button">⬇ Instalar app</button>
@@ -153,13 +159,14 @@
 
 <div class="privacy">
   <div class="privacyBox"><span class="lock" aria-hidden="true">🔒</span>
-    <span><b>Tus archivos no salen de tu aparato.</b> Todo se edita acá, en tu celular, tablet o computadora. No se sube nada a ningún servidor y nadie revisa tu contenido.</span>
+    <span><b>Tus archivos no salen de tu aparato.</b> Todo se edita acá, en tu celular, tablet o computadora. No se sube nada a ningún servidor y nadie revisa tu contenido.<br><b id="netStatus">Comprobando conexión…</b></span>
   </div>
 </div>
 
 <nav class="tabs" aria-label="Modo de edición">
   <button class="tab on" id="tabFoto" type="button">🖼 Foto</button>
   <button class="tab" id="tabVideo" type="button">🎬 Video</button>
+  <button class="tab" id="tabCrear" type="button">✨ Crear desde foto</button>
 </nav>
 
 <main>
@@ -195,9 +202,14 @@
           <button class="btn primary" id="btnPhoto" type="button">📷 Subir foto</button>
           <button class="btn" id="btnDemo" type="button">Probar con imagen de ejemplo</button>
         </div>
+        <div class="row" data-show="crear" hidden>
+          <button class="btn primary" id="btnPhotoCrearTop" type="button">📷 Subir foto para crear</button>
+          <button class="btn" id="btnDemoCrearTop" type="button">Probar con imagen de ejemplo</button>
+        </div>
         <div class="row" data-show="video" hidden>
           <button class="btn primary" id="btnClips" type="button">🎬 Subir videos y fotos</button>
           <button class="btn" id="btnDemoClip" type="button">Agregar foto de ejemplo</button>
+          <button class="btn" id="btnDemoMany" type="button">Probar fusionar: agregar 10 fotos de ejemplo</button>
         </div>
         <div>
           <p class="note" style="margin-bottom:9px"><b>Formato de salida</b> — 9:16 para estados y reels, 4:5 para publicaciones, 1:1 cuadrado, 16:9 horizontal.</p>
@@ -221,6 +233,8 @@
     <details class="sec" id="secClips" data-show="video" open hidden>
       <summary>2 · Clips, recorte y música</summary>
       <div class="secBody">
+        <p class="note" id="clipCounter"><b>0 clips</b> en la línea de tiempo.</p>
+        <p class="note" id="sizeNote">Tamaño del proyecto: 0 MB. Se aceptan videos de hasta <b>200 MB por archivo</b>.</p>
         <div class="clipList" id="clipList"></div>
         <div class="empty" id="clipEmpty">Todavía no hay clips. Subí uno o varios videos y fotos: quedan en el orden que elijas con las flechas ↑ ↓.</div>
         <div id="clipCtl" hidden>
@@ -255,7 +269,53 @@
         <div class="row">
           <button class="toggle" type="button" data-toggle="muteOrig" data-label="Silenciar sonido original"></button>
         </div>
+        <label class="f">Transición entre clips
+          <select id="transitionSel">
+            <option value="corte" selected>Corte directo</option>
+            <option value="fundido">Fundido suave</option>
+          </select></label>
         <p class="note" id="totalDur">Duración total: 0:00</p>
+        <p class="note">Podés fusionar 5, 10, 20 o más videos y fotos seguidos: se ordenan con ↑ ↓, cada uno se puede recortar o quitar, la música va sobre todo el conjunto y al exportar sale <b>un solo video final</b>. Si son muchos clips muy largos y el aparato se queda sin memoria, exportá por partes (por ejemplo de a 10 clips) y después uní esos videos acá mismo.</p>
+      </div>
+    </details>
+
+    <details class="sec" id="secCrear" data-show="crear" open hidden>
+      <summary>✨ Crear video desde foto · <span id="tplCountTitle">más de 100 plantillas</span></summary>
+      <div class="secBody">
+        <p class="note">Subí una foto, elegí una plantilla prediseñada y la app la convierte en video animado con movimiento, efecto, texto animado y tu música. Todo en tu aparato, sin IA en internet. El formato se elige arriba (9:16, 4:5, 1:1 o 16:9).</p>
+        <div class="row">
+          <button class="btn primary" id="btnPhotoCrear" type="button">📷 Subir foto</button>
+          <button class="btn" id="btnDemoCrear" type="button">Imagen de ejemplo</button>
+          <button class="btn primary" id="btnPreviewCrear" type="button">▶ Vista previa animada</button>
+        </div>
+        <div class="grid2">
+          <label class="f"><span class="lblRow">Duración del video <span class="val" id="vCrearDur">6s</span></span>
+            <input type="range" id="crearDur" min="3" max="15" step="1" value="6"></label>
+          <label class="f"><span class="lblRow">Volumen música <span class="val" data-val="volMusic"></span></span>
+            <input type="range" min="0" max="100" step="1" data-path="volMusic"></label>
+        </div>
+        <div class="row">
+          <button class="btn" id="btnMusicCrear" type="button">🎵 Subir música / canción (opcional)</button>
+        </div>
+        <p class="note" id="sizeNoteCrear">Tamaño del proyecto: 0 MB. Se aceptan archivos de hasta <b>200 MB</b>.</p>
+        <p class="note" id="crearMusicNote">Sin música. Podés subir una canción tuya; si es más corta que el video, se repite.</p>
+        <label class="f">Texto animado del video
+          <textarea id="crearText" placeholder="Escribí el texto que va a aparecer animado"></textarea></label>
+        <label class="f">Buscar plantilla
+          <input type="text" id="tplSearch" placeholder="Ejemplo: neón, zoom, cumpleaños, precio…"></label>
+        <div class="row" id="catRow" role="group" aria-label="Categorías de plantillas"></div>
+        <p class="note" id="tplCount"></p>
+        <div class="tplGrid" id="tplGrid" role="group" aria-label="Plantillas prediseñadas"></div>
+        <p class="note" id="tplInfo"></p>
+        <hr style="border:0;border-top:1px solid var(--line);width:100%">
+        <p class="note"><b>Rostro: tapar o decorar (no cambia la identidad).</b> Podés difuminar o pixelar la cara, poner un sticker encima y moverlo, o usar marco circular tipo foto de perfil.</p>
+        <div class="row">
+          <button class="btn small" id="btnFaceBlur" type="button">Difuminar rostro</button>
+          <button class="btn small" id="btnFacePixel" type="button">Pixelar rostro</button>
+          <button class="btn small" id="btnFaceSticker" type="button">😎 Sticker sobre la cara</button>
+          <button class="toggle" type="button" data-toggle="crear.circle" data-label="Marco circular de perfil"></button>
+        </div>
+        <p class="note">La tapa del rostro se arrastra con la herramienta “Tapa / marca” y se agranda desde la esquina rosa. Tu logo y la tapa de marca de agua de las secciones de abajo también se aplican al video creado.</p>
       </div>
     </details>
 
@@ -385,6 +445,12 @@
     <details class="sec" open>
       <summary>Exportar / descargar</summary>
       <div class="secBody">
+        <label class="f">Calidad del video exportado
+          <select id="qualitySel">
+            <option value="720" selected>720p · recomendada para celular (más liviana)</option>
+            <option value="1080">1080p · alta calidad (si tu aparato aguanta)</option>
+          </select></label>
+        <p class="note">Se aceptan videos de hasta <b>200 MB por archivo</b>. Si el proyecto es muy pesado y la exportación falla por memoria, bajá a 720p o exportá por partes.</p>
         <div data-show="foto">
           <div class="bigExport">
             <button class="btn primary" id="btnPng" type="button">⬇ Descargar PNG</button>
@@ -398,7 +464,15 @@
             <button class="btn danger" id="btnExportCancel" type="button" hidden>Cancelar exportación</button>
           </div>
           <p class="note" style="margin-top:10px" id="videoOutNote">Detectando formato de video de este navegador…</p>
-          <p class="note">La exportación dura lo mismo que el video (se graba en tiempo real) y sale en 720p para que el celular no se trabe. No cierres la app mientras exporta.</p>
+          <p class="note">La exportación dura lo mismo que el video (se graba en tiempo real) en la calidad elegida arriba (720p recomendada para celular). No cierres la app mientras exporta.</p>
+        </div>
+        <div data-show="crear" hidden>
+          <div class="bigExport">
+            <button class="btn primary" id="btnExportCrear" type="button">⬇ Exportar video creado</button>
+            <button class="btn danger" id="btnExportCancelCrear" type="button" hidden>Cancelar exportación</button>
+          </div>
+          <p class="note" style="margin-top:10px" id="crearOutNote">Detectando formato de video de este navegador…</p>
+          <p class="note">Se exporta en tiempo real con la animación, el texto y la música aplicados de verdad en el archivo. No cierres la app mientras exporta.</p>
         </div>
       </div>
     </details>
@@ -414,7 +488,8 @@
         <p class="note"><b>Android (celular o tablet, Chrome):</b> tocá los tres puntos ⋮ arriba a la derecha → “Instalar app” o “Agregar a pantalla principal” → Instalar.</p>
         <p class="note"><b>iPhone y iPad (Safari):</b> tocá Compartir (el cuadrado con flecha) → “Agregar a pantalla de inicio” → Agregar.</p>
         <p class="note"><b>Computadora (Chrome o Edge):</b> tocá el ícono de instalar en la barra de direcciones, o los tres puntos → “Instalar Video Editor Multiverso”.</p>
-        <p class="note">Abrí esta página en Chrome o Safari (no dentro de otra app) para instalarla como app. Una vez instalada funciona también sin conexión.</p>
+        <p class="note"><b>Online y offline:</b> después de la primera carga, la app instalada queda guardada en tu aparato y funciona sin internet; la edición siempre es local. Arriba de todo ves el aviso de estado: en línea o sin internet.</p>
+        <p class="note">Siendo honestos: dentro de algunas apps el navegador no deja instalar como app completa. En ese caso descargá la copia HTML, abrila en Chrome/Safari y agregala a la pantalla principal desde ahí; el editor funciona igual.</p>
       </div>
     </details>
 
@@ -425,6 +500,8 @@
         <p class="note"><b>Video:</b> el formato de salida depende del navegador: Chrome/Edge en Android y computadora suelen dar WebM (algunos dan MP4); Safari reciente da MP4. La app te dice cuál va a salir antes de exportar.</p>
         <p class="note"><b>Tapar marcas:</b> difuminado, pixelado, color, tu logo o recorte de franja. No promete borrado perfecto con IA.</p>
         <p class="note"><b>Retoque:</b> brillo, color, suavizado y filtros manuales. No hay IA que quite ropa ni cambie cuerpos: es un editor manual y privado para tu propio contenido.</p>
+        <p class="note"><b>Crear desde foto:</b> son plantillas locales de movimiento, efectos y texto animado. No es generación con IA ni cambio de rostro de una persona: para la cara ofrece difuminar, pixelar, sticker o marco circular.</p>
+        <p class="note"><b>Archivos grandes:</b> se aceptan videos de hasta 200 MB por archivo y la app muestra el tamaño total del proyecto. Exportar proyectos muy pesados depende de la memoria del aparato: si falla, bajá a 720p o exportá por partes.</p>
         <p class="note"><b>Consejo:</b> para videos largos, exportá en partes cortas; el celular trabaja en tiempo real y una exportación muy larga puede tardar o cortarse si se apaga la pantalla.</p>
       </div>
     </details>
@@ -448,16 +525,18 @@ function fmtTime(s){s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+":"+(
 
 var S={
   mode:"foto",format:"9:16",tool:"foto",
-  photo:{img:null,name:"",zoom:100,x:0,y:0,rot:0,flip:1},
+  photo:{img:null,name:"",size:0,zoom:100,x:0,y:0,rot:0,flip:1},
   crop:{t:0,b:0,l:0,r:0},
   adj:{bri:100,con:100,sat:100,temp:0,sharp:0,smooth:0,vig:0,bgBlur:false,bgAmt:18},
   text:{str:"",size:64,color:"#ffffff",bg:"#000000",bgOn:true,bold:true,x:50,y:86,font:"Arial"},
-  logo:{img:null,name:"",op:85,size:28,x:82,y:12},
+  logo:{img:null,name:"",bytes:0,op:85,size:28,x:82,y:12},
   stickers:[],stickerSize:84,
   cover:{on:false,mode:"blur",x:8,y:78,w:84,h:14,amt:22,color:"#111827",color2:"#7c3aed",label:"@tuusuario"},
-  clips:[],sel:-1,music:null,musicName:"",volMusic:70,volOrig:80,muteOrig:false,
-  playing:false,paused:false,cancel:false,exporting:false,curClip:-1,elapsed:0
+  clips:[],sel:-1,music:null,musicName:"",musicSize:0,volMusic:70,volOrig:80,muteOrig:false,
+  playing:false,paused:false,cancel:false,exporting:false,curClip:-1,elapsed:0,
+  crear:{dur:6,tpl:0,catFilter:"Todas",search:"",circle:false,lastSuggest:""},crearT:0.35,transition:"corte",quality:"720"
 };
+var ANIM=null;var CLIPFADE=0;
 var cv=$("#cv"),ctx=cv.getContext("2d");
 var scene=document.createElement("canvas"),sctx=scene.getContext("2d");
 var statusEl=$("#status");
@@ -466,20 +545,42 @@ function status(msg,warn){statusEl.textContent=msg;statusEl.className="status"+(
 var PREVIEW={"9:16":[540,960],"4:5":[720,900],"1:1":[800,800],"16:9":[960,540]};
 var EXPORT_PHOTO={"9:16":[1080,1920],"4:5":[1080,1350],"1:1":[1440,1440],"16:9":[1920,1080]};
 var EXPORT_VIDEO={"9:16":[720,1280],"4:5":[720,900],"1:1":[720,720],"16:9":[1280,720]};
+var EXPORT_VIDEO_1080={"9:16":[1080,1920],"4:5":[1080,1350],"1:1":[1080,1080],"16:9":[1920,1080]};
+var MAX_FILE_BYTES=200*1024*1024;
+function fmtMB(bytes){
+  if(!bytes)return "0 MB";
+  var mb=bytes/1048576;
+  return (mb>=100?Math.round(mb):mb.toFixed(1).replace(".",","))+" MB";
+}
+function projectBytes(){
+  var total=(S.photo.size||0)+(S.musicSize||0)+(S.logo.bytes||0);
+  S.clips.forEach(function(cl){total+=cl.size||0});
+  return total;
+}
+function sizeNoteText(){
+  var total=projectBytes();
+  var txt="Tamaño del proyecto: "+fmtMB(total)+". Se aceptan videos de hasta 200 MB por archivo.";
+  if(total>500*1048576)txt+=" Proyecto muy pesado para muchos celulares: si la exportación falla por memoria, bajá a 720p o exportá por partes.";
+  else if(total>250*1048576)txt+=" Proyecto pesado: se recomienda exportar en 720p.";
+  return txt;
+}
+function exportVideoSize(){
+  return canvasSize(S.quality==="1080"?EXPORT_VIDEO_1080:EXPORT_VIDEO);
+}
 function mediaDims(m){
   if(!m)return null;
   var w=m.naturalWidth||m.videoWidth||0,h=m.naturalHeight||m.videoHeight||0;
   return w&&h?[w,h]:null;
 }
 function currentMedia(){
-  if(S.mode==="foto")return S.photo.img;
+  if(S.mode==="foto"||S.mode==="crear")return S.photo.img;
   var i=S.playing&&S.curClip>=0?S.curClip:S.sel;
   return i>=0&&S.clips[i]?S.clips[i].el:null;
 }
 function canvasSize(map){
   if(S.format!=="orig")return map[S.format];
   var d=mediaDims(currentMedia())||mediaDims(S.photo.img)||[1080,1350];
-  var cap=map===EXPORT_PHOTO?2400:1280,sc=Math.min(1,cap/Math.max(d[0],d[1]));
+  var cap=map===EXPORT_PHOTO?2400:(map===EXPORT_VIDEO_1080?1920:1280),sc=Math.min(1,cap/Math.max(d[0],d[1]));
   return[Math.max(2,Math.round(d[0]*sc/2)*2),Math.max(2,Math.round(d[1]*sc/2)*2)];
 }
 function filterStr(){
@@ -505,9 +606,11 @@ function drawMediaInto(c,W,H,media,forBg){
   else base=Math.max(W/sw,H/sh);
   var sc=base*(forBg?1.15:S.photo.zoom/100);
   var dw=sw*sc,dh=sh*sc;
+  var mt=(!forBg&&ANIM&&S.mode==="crear")?motionTransform(ANIM.tpl,ANIM.t,ANIM.elapsed):null;
   c.save();
-  c.translate(W/2+(forBg?0:S.photo.x/100*W),H/2+(forBg?0:S.photo.y/100*H));
+  c.translate(W/2+(forBg?0:S.photo.x/100*W)+(mt?mt.dx*W:0),H/2+(forBg?0:S.photo.y/100*H)+(mt?mt.dy*H:0));
   if(!forBg)c.rotate(S.photo.rot*Math.PI/180);
+  if(mt){c.rotate(mt.r*Math.PI/180);c.scale(mt.s,mt.s)}
   c.scale(S.photo.flip,1);
   try{c.drawImage(media,sx,sy,sw,sh,-dw/2,-dh/2,dw,dh)}catch(e){}
   c.restore();
@@ -556,9 +659,18 @@ function drawScene(c,W,H,media,guides){
     }
     if(scene.width!==W||scene.height!==H){scene.width=W;scene.height=H}
     sctx.clearRect(0,0,W,H);
-    sctx.save();sctx.filter=filterStr();
+    sctx.save();sctx.filter=filterStr()+((ANIM&&S.mode==="crear")?effectFilterStr(ANIM.tpl):"");
     drawMediaInto(sctx,W,H,media,false);sctx.restore();
-    c.drawImage(scene,0,0);
+    if(ANIM&&S.mode==="crear"){
+      var ep=clamp(ANIM.elapsed/0.9,0,1),tr=ANIM.tpl.trans[0];
+      c.save();
+      if(tr==="fade")c.globalAlpha=ep;
+      if(tr==="wipe"){c.beginPath();c.rect(0,0,W*ep,H);c.clip()}
+      if(tr==="curtain"){c.beginPath();c.rect(W*(1-ep)/2,0,W*ep,H);c.clip()}
+      if(tr==="circle"){c.beginPath();c.arc(W/2,H/2,Math.max(W,H)*0.75*ep,0,7);c.clip()}
+      c.drawImage(scene,0,0);c.restore();
+      if(tr==="flash"&&ep<1){c.fillStyle="rgba(255,255,255,"+((1-ep)*0.85)+")";c.fillRect(0,0,W,H)}
+    }else c.drawImage(scene,0,0);
     /* Tapa / marca de agua */
     if(S.cover.on){
       var cx=S.cover.x/100*W,cy=S.cover.y/100*H,cw=S.cover.w/100*W,ch=S.cover.h/100*H;
@@ -612,34 +724,65 @@ function drawScene(c,W,H,media,guides){
       vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,"+(S.adj.vig/100*.72)+")");
       c.fillStyle=vg;c.fillRect(0,0,W,H);
     }
+    if(ANIM&&S.mode==="crear")drawCrearOverlay(c,W,H,k);
+    if(S.mode==="crear"&&S.crear.circle){
+      var cr=Math.min(W,H)*0.42,ccx=W/2,ccy=H>W?H*0.40:H/2;
+      c.save();c.beginPath();c.rect(0,0,W,H);c.arc(ccx,ccy,cr,0,7,true);
+      c.fillStyle="rgba(5,5,14,0.62)";c.fill("evenodd");
+      c.beginPath();c.arc(ccx,ccy,cr,0,7);c.strokeStyle="#fff";c.lineWidth=Math.max(3,6*k);c.stroke();
+      c.beginPath();c.arc(ccx,ccy,cr+9*k,0,7);c.strokeStyle=(ANIM?ANIM.tpl.color:"#ec4899");c.lineWidth=Math.max(2,4*k);c.stroke();
+      c.restore();
+    }
   }
   /* Stickers */
   S.stickers.forEach(function(st,i){
-    c.save();c.font=(st.size*k)+"px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+    var bob=(ANIM&&S.mode==="crear")?Math.sin(ANIM.elapsed*2.4+i*1.3)*9*k:0;
+    var pulse=(ANIM&&S.mode==="crear")?1+Math.sin(ANIM.elapsed*3+i)*0.08:1;
+    c.save();c.font=(st.size*k*pulse)+"px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
     c.textAlign="center";c.textBaseline="middle";
-    c.fillText(st.emoji,st.x/100*W,st.y/100*H);
+    c.fillText(st.emoji,st.x/100*W,st.y/100*H+bob);
     if(guides&&S.tool==="sticker"&&i===S.stickers.length-1){
       c.strokeStyle="#f472b6";c.setLineDash([8*k,6*k]);c.lineWidth=2.5*k;
       c.strokeRect(st.x/100*W-st.size*k*.62,st.y/100*H-st.size*k*.62,st.size*k*1.24,st.size*k*1.24);
     }
     c.restore();
   });
+  if(ANIM&&S.mode==="crear"&&ANIM.tpl.emoji){
+    c.save();
+    c.font=(54*k)+"px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+    c.textAlign="center";c.textBaseline="middle";
+    c.globalAlpha=0.95;
+    c.fillText(ANIM.tpl.emoji,W*0.13,H*0.11+Math.sin(ANIM.elapsed*2.2)*8*k);
+    c.restore();
+  }
   /* Texto */
   if(S.text.str.trim()){
     c.save();
     var fs=S.text.size*k;
+    var tStr=S.text.str,tAlpha=1,tYOff=0,tGlow=6*k;
+    if(ANIM&&S.mode==="crear"){
+      var ta=ANIM.tpl.textAnim[0],te=ANIM.elapsed;
+      var tp=clamp(te/0.9,0,1);
+      if(ta==="fade")tAlpha=tp;
+      if(ta==="rise"){tAlpha=tp;tYOff=(1-tp)*46*k}
+      if(ta==="slide"){tAlpha=tp;tYOff=0;fs=fs*(0.7+0.3*tp)}
+      if(ta==="type")tStr=tStr.slice(0,Math.max(1,Math.floor(te*14)));
+      if(ta==="bounce")tYOff=-Math.abs(Math.sin(te*2.6))*16*k;
+      if(ta==="glow"){tGlow=(14+10*Math.sin(te*4))*k;tAlpha=0.92+0.08*Math.sin(te*4)}
+    }
     c.font=(S.text.bold?"800 ":"500 ")+fs+"px "+S.text.font;
     c.textAlign="center";c.textBaseline="middle";
-    var lines=wrapText(c,S.text.str,W*.9),lh=fs*1.18;
+    var lines=wrapText(c,tStr,W*.9),lh=fs*1.18;
     var tw=0;lines.forEach(function(l){tw=Math.max(tw,c.measureText(l).width)});
-    var tx=S.text.x/100*W,ty=S.text.y/100*H;
+    var tx=S.text.x/100*W,ty=S.text.y/100*H+tYOff;
     if(S.text.bgOn){
-      c.globalAlpha=.72;c.fillStyle=S.text.bg;
+      c.globalAlpha=.72*tAlpha;c.fillStyle=S.text.bg;
       roundRect(c,tx-tw/2-20*k,ty-lh*lines.length/2-13*k,tw+40*k,lh*lines.length+26*k,18*k);c.fill();
       c.globalAlpha=1;
     }
+    c.globalAlpha=tAlpha;
     c.fillStyle=S.text.color;
-    c.shadowColor="rgba(0,0,0,.55)";c.shadowBlur=6*k;c.shadowOffsetY=2*k;
+    c.shadowColor="rgba(0,0,0,.55)";c.shadowBlur=tGlow;c.shadowOffsetY=2*k;
     lines.forEach(function(l,i){c.fillText(l,tx,ty+(i-(lines.length-1)/2)*lh)});
     c.restore();
   }
@@ -653,17 +796,23 @@ function drawScene(c,W,H,media,guides){
       c.restore();
     }
   }
+  if(CLIPFADE>0){c.fillStyle="rgba(0,0,0,"+clamp(CLIPFADE,0,1)+")";c.fillRect(0,0,W,H)}
 }
 function render(){
+  ANIM=(S.mode==="crear")?{t:S.crearT,elapsed:S.crearT*S.crear.dur,tpl:getTpl()}:null;
   var size=canvasSize(PREVIEW);
   if(cv.width!==size[0]||cv.height!==size[1]){cv.width=size[0];cv.height=size[1]}
   drawScene(ctx,cv.width,cv.height,currentMedia(),true);
   updateOutNotes();
 }
 function updateOutNotes(){
-  var p=canvasSize(EXPORT_PHOTO),v=canvasSize(EXPORT_VIDEO);
+  var p=canvasSize(EXPORT_PHOTO),v=exportVideoSize();
   $("#photoOutNote").textContent="Alta resolución: "+p[0]+" × "+p[1]+" px.";
   var mime=pickMime();
+  var cn=$("#crearOutNote");
+  if(cn)cn.textContent=mime?
+    ("Este navegador exporta en "+(mime.indexOf("mp4")>=0?"MP4":"WebM")+" · "+v[0]+" × "+v[1]+" px · "+S.crear.dur+" segundos."):
+    "Este navegador no permite exportar video. Probá con Chrome, Edge o Safari reciente; la vista previa funciona igual.";
   $("#videoOutNote").textContent=mime?
     ("Este navegador exporta en "+(mime.indexOf("mp4")>=0?"MP4":"WebM")+" · "+v[0]+" × "+v[1]+" px."):
     "Este navegador no permite exportar video. Probá con Chrome, Edge o Safari reciente; la vista previa funciona igual.";
@@ -700,8 +849,16 @@ function syncControls(){
   $$("[data-show]").forEach(function(el){el.hidden=el.getAttribute("data-show")!==S.mode});
   $("#tabFoto").classList.toggle("on",S.mode==="foto");
   $("#tabVideo").classList.toggle("on",S.mode==="video");
-  $("#transport").hidden=S.mode!=="video";
-  $("#timeLbl").hidden=S.mode!=="video";
+  $("#tabCrear").classList.toggle("on",S.mode==="crear");
+  $("#transport").hidden=S.mode==="foto";
+  $("#timeLbl").hidden=S.mode==="foto";
+  var ct=$("#crearText");if(ct&&document.activeElement!==ct)ct.value=S.text.str;
+  var cd=$("#crearDur");if(cd)cd.value=S.crear.dur;
+  var vd=$("#vCrearDur");if(vd)vd.textContent=S.crear.dur+"s";
+  var sn=$("#sizeNote");if(sn)sn.textContent=sizeNoteText();
+  var snc=$("#sizeNoteCrear");if(snc)snc.textContent=sizeNoteText();
+  var cm=$("#crearMusicNote");
+  if(cm)cm.textContent=S.music?("Música: "+S.musicName+" (se repite si el video es más largo)."):"Sin música. Podés subir una canción tuya; si es más corta que el video, se repite.";
   $("#btnLogoDel").hidden=!S.logo.img;
   $("#btnMusicDel").hidden=!S.music;
   $("#btnCropReset").hidden=!(S.crop.t||S.crop.b||S.crop.l||S.crop.r);
@@ -762,10 +919,11 @@ $$("[data-covermode]").forEach(function(el){
 function setMode(m){
   if(S.playing)S.cancel=true;
   S.mode=m;syncAll();
-  status(m==="foto"?"Modo foto: subí una imagen y retocala.":"Modo video: subí clips, ordenalos, poné música y exportá.");
+  status(m==="foto"?"Modo foto: subí una imagen y retocala.":m==="crear"?"Crear desde foto: elegí una plantilla, mirá la vista previa animada y exportá tu video.":"Modo video: subí clips, ordenalos, poné música y exportá.");
 }
 $("#tabFoto").addEventListener("click",function(){setMode("foto")});
 $("#tabVideo").addEventListener("click",function(){setMode("video")});
+$("#tabCrear").addEventListener("click",function(){setMode("crear")});
 $("#btnUndo").addEventListener("click",function(){
   if(histStack.length<2){status("No hay nada más para deshacer.",true);return}
   histStack.pop();restore(histStack[histStack.length-1]);status("Listo, deshecho.");
@@ -839,6 +997,233 @@ $("#btnCropReset").addEventListener("click",function(){
   S.crop={t:0,b:0,l:0,r:0};pushHistory();syncAll();status("Recorte de franja deshecho.");
 });
 
+
+/* ---------- Crear video desde foto: plantillas ---------- */
+var MOTIONS=[["zoomIn","Zoom que acerca"],["zoomOut","Zoom que aleja"],["panL","Paneo a la izquierda"],["panR","Paneo a la derecha"],["panUp","Paneo hacia arriba"],["panDown","Paneo hacia abajo"],["ken","Ken Burns suave"],["rot","Giro suave"],["pulse","Pulso rítmico"],["sway","Balanceo"],["detail","Acercamiento a detalle"],["breathe","Respiración lenta"]];
+var EFFECTS=[["glam","Glam"],["bw","Blanco y negro"],["sepia","Sepia"],["warm","Cálido"],["cold","Frío"],["neon","Neón"],["cine","Cine con grano"],["vibrant","Vibrante"],["soft","Suave luminoso"],["pulse","Brillo pulsante"],["frame","Marco de color"],["none","Natural"]];
+var TEXTANIMS=[["fade","texto que aparece"],["rise","texto que sube"],["type","máquina de escribir"],["bounce","texto con rebote suave"],["glow","texto brillante"],["slide","texto que crece"]];
+var TRANS=[["fade","entrada fundida"],["wipe","entrada barrido"],["curtain","entrada cortina"],["circle","entrada círculo"],["flash","entrada destello"],["none","entrada directa"]];
+var CATS=[
+ {name:"Promo",emoji:"🔥",color:"#f472b6",bg:"#db2777",suggest:"🔥 PROMO\nSolo hoy",bases:["Impacto","Relámpago","Estrella","Descuento","Urgente","Brillante","Oferta","Flash","Potente","Ganadora","Explosiva","Premium"]},
+ {name:"Elegante",emoji:"✨",color:"#e7e3ff",bg:"#312e81",suggest:"✨ Elegancia\nNueva colección",bases:["Dorada","Serena","Perla","Clásica","Fina","Luminosa","Seda","Cristal","Suave","Real","Minimalista","Brillo"]},
+ {name:"Cine",emoji:"🎬",color:"#fbbf24",bg:"#111827",suggest:"🎬 Estreno\nMuy pronto",bases:["Noir","Estreno","Drama","Clásico","Oscura","Épica","Retro","Suspenso","Aventura","Leyenda","Pantalla","Final"]},
+ {name:"Fiesta",emoji:"🎉",color:"#facc15",bg:"#7c3aed",suggest:"🎉 ¡A celebrar!",bases:["Confeti","Baile","Colorida","Alegre","Sorpresa","Brindis","Luces","Diversión","Explosión","Ritmo","Carnaval","Total"]},
+ {name:"Neón",emoji:"💜",color:"#22d3ee",bg:"#4c1d95",suggest:"💜 Neón\nNueva vibra",bases:["Violeta","Cian","Nocturna","Eléctrica","Futuro","Láser","Ciudad","Brillo","Magenta","Digital","Ultra","Glow"]},
+ {name:"Romántico sobrio",emoji:"🌸",color:"#fda4af",bg:"#881337",suggest:"🌸 Con cariño",bases:["Rosa","Suave","Atardecer","Flores","Dulce","Serena","Corazón","Luz","Primavera","Tierna","Calma","Recuerdo"]},
+ {name:"Cumpleaños",emoji:"🎂",color:"#fde68a",bg:"#db2777",suggest:"🎂 ¡Feliz cumpleaños!",bases:["Torta","Globos","Velitas","Sorpresa","Feliz","Deseo","Celebración","Colorida","Fiesta","Años","Brillo","Especial"]},
+ {name:"Ventas/Precio",emoji:"💰",color:"#ffffff",bg:"#065f46",suggest:"💰 Precio especial\nPedilo hoy",bases:["Precio","Oferta","Nuevo","Stock","Envío","Combo","Ahorro","Calidad","Pedido","Tienda","Destacado","Final"]},
+ {name:"Navidad",emoji:"🎄",color:"#fca5a5",bg:"#14532d",suggest:"🎄 Feliz Navidad",bases:["Árbol","Luces","Nieve","Regalo","Estrella","Dorada","Familia","Brillo","Diciembre","Magia","Clásica","Cálida"]},
+ {name:"Simple",emoji:"🌿",color:"#ffffff",bg:"#111827",suggest:"🌿 Simple y lindo",bases:["Limpia","Natural","Calma","Clara","Suave","Diaria","Minimalista","Luz","Aire","Serena","Pura","Tranquila"]}
+];
+var TEMPLATES_CREAR=[];
+CATS.forEach(function(cat,ci){
+  cat.bases.forEach(function(base,i){
+    TEMPLATES_CREAR.push({
+      id:TEMPLATES_CREAR.length,name:cat.name+" "+base,cat:cat.name,emoji:cat.emoji,
+      color:cat.color,bg:cat.bg,suggest:cat.suggest,
+      motion:MOTIONS[(i+ci*5)%MOTIONS.length],
+      effect:EFFECTS[(i*5+ci*3)%EFFECTS.length],
+      textAnim:TEXTANIMS[(i+ci)%TEXTANIMS.length],
+      trans:TRANS[(i*2+ci)%TRANS.length]
+    });
+  });
+});
+function getTpl(){return TEMPLATES_CREAR[S.crear.tpl]||TEMPLATES_CREAR[0]}
+function motionTransform(tpl,t,elapsed){
+  var e=t*t*(3-2*t),m=tpl.motion[0];
+  if(m==="zoomIn")return{s:1+0.28*e,dx:0,dy:0,r:0};
+  if(m==="zoomOut")return{s:1.28-0.28*e,dx:0,dy:0,r:0};
+  if(m==="panL")return{s:1.16,dx:0.055-0.11*e,dy:0,r:0};
+  if(m==="panR")return{s:1.16,dx:-0.055+0.11*e,dy:0,r:0};
+  if(m==="panUp")return{s:1.16,dx:0,dy:0.055-0.11*e,r:0};
+  if(m==="panDown")return{s:1.16,dx:0,dy:-0.055+0.11*e,r:0};
+  if(m==="ken")return{s:1.05+0.25*e,dx:0.04-0.08*e,dy:0.03-0.06*e,r:0};
+  if(m==="rot")return{s:1.14,dx:0,dy:0,r:-2.2+4.4*e};
+  if(m==="pulse")return{s:1.08+0.07*Math.sin(elapsed*5.2),dx:0,dy:0,r:0};
+  if(m==="sway")return{s:1.12,dx:0.02*Math.sin(elapsed*1.7),dy:0,r:2.2*Math.sin(elapsed*1.7)};
+  if(m==="detail")return{s:1+0.48*e,dx:-0.13*e,dy:-0.09*e,r:0};
+  return{s:1.06+0.045*Math.sin(elapsed*1.5),dx:0,dy:0,r:0};
+}
+function effectFilterStr(tpl){
+  var f=tpl.effect[0];
+  if(f==="glam")return" brightness(106%) contrast(110%) saturate(118%)";
+  if(f==="bw")return" grayscale(100%) contrast(115%)";
+  if(f==="sepia")return" sepia(65%) contrast(105%)";
+  if(f==="warm")return" sepia(35%) saturate(125%) brightness(104%)";
+  if(f==="cold")return" hue-rotate(-18deg) saturate(112%) brightness(103%)";
+  if(f==="neon")return" saturate(185%) contrast(122%) brightness(106%)";
+  if(f==="cine")return" contrast(118%) saturate(82%) brightness(98%)";
+  if(f==="vibrant")return" saturate(165%) contrast(112%)";
+  if(f==="soft")return" brightness(107%) contrast(94%) saturate(104%) blur(0.6px)";
+  if(f==="pulse")return" brightness(108%) saturate(130%)";
+  if(f==="frame")return" contrast(108%) saturate(112%)";
+  return"";
+}
+function drawCrearOverlay(c,W,H,k){
+  var tpl=ANIM.tpl,f=tpl.effect[0],te=ANIM.elapsed;
+  c.save();
+  if(f==="cine"||f==="bw"||f==="soft"){
+    var vg=c.createRadialGradient(W/2,H/2,Math.min(W,H)*0.34,W/2,H/2,Math.max(W,H)*0.72);
+    vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,"+(f==="cine"?0.55:0.35)+")");
+    c.fillStyle=vg;c.fillRect(0,0,W,H);
+  }
+  if(f==="cine"){
+    c.fillStyle="rgba(255,255,255,0.10)";
+    var seed=Math.floor(te*12);
+    for(var i=0;i<260;i++){
+      var x=((i*137+seed*61)%997)/997*W,y=((i*251+seed*97)%991)/991*H;
+      c.fillRect(x,y,1.6*k,1.6*k);
+    }
+    c.fillStyle="rgba(0,0,0,0.88)";c.fillRect(0,0,W,H*0.055);c.fillRect(0,H*0.945,W,H*0.055);
+  }
+  if(f==="pulse"){
+    c.fillStyle="rgba(255,255,255,"+(0.04+0.05*(0.5+0.5*Math.sin(te*5.2)))+")";
+    c.fillRect(0,0,W,H);
+  }
+  if(f==="neon"||f==="frame"){
+    c.strokeStyle=tpl.color;c.lineWidth=Math.max(3,7*k);
+    c.shadowColor=tpl.color;c.shadowBlur=f==="neon"?26*k:0;
+    roundRect(c,16*k,16*k,W-32*k,H-32*k,26*k);c.stroke();
+    c.shadowBlur=0;c.lineWidth=Math.max(1.5,2.5*k);c.strokeStyle="rgba(255,255,255,0.85)";
+    roundRect(c,30*k,30*k,W-60*k,H-60*k,20*k);c.stroke();
+  }
+  if(f==="glam"){
+    c.fillStyle="rgba(255,255,255,0.9)";c.textAlign="center";c.textBaseline="middle";
+    for(var j=0;j<9;j++){
+      var sx=((j*173)%89)/89*W,sy=((j*211)%83)/83*H;
+      c.globalAlpha=0.35+0.55*Math.abs(Math.sin(te*2.4+j*1.7));
+      c.font=(20+((j*37)%18))*k+"px Arial";c.fillText("✦",sx,sy);
+    }
+    c.globalAlpha=1;
+  }
+  c.restore();
+}
+function tplDesc(tpl){
+  return tpl.motion[1]+" · "+tpl.effect[1]+" · "+tpl.textAnim[1]+" · "+tpl.trans[1];
+}
+function renderTemplates(){
+  var q=S.crear.search.trim().toLowerCase();
+  var list=TEMPLATES_CREAR.filter(function(tpl){
+    if(S.crear.catFilter!=="Todas"&&tpl.cat!==S.crear.catFilter)return false;
+    if(!q)return true;
+    return (tpl.name+" "+tpl.cat+" "+tplDesc(tpl)).toLowerCase().indexOf(q)>=0;
+  });
+  $("#tplGrid").innerHTML=list.map(function(tpl){
+    return '<button type="button" class="tplBtn'+(tpl.id===S.crear.tpl?" on":"")+'" data-tpl="'+tpl.id+'" aria-pressed="'+(tpl.id===S.crear.tpl)+'">'+
+      "<b>"+tpl.emoji+" "+esc(tpl.name)+"</b><span>"+esc(tplDesc(tpl))+"</span></button>";
+  }).join("")||'<p class="note">Ninguna plantilla coincide con esa búsqueda.</p>';
+  $("#tplCount").innerHTML="<b>"+TEMPLATES_CREAR.length+" plantillas prediseñadas</b> en total · mostrando "+list.length+
+    (S.crear.catFilter!=="Todas"?" en "+esc(S.crear.catFilter):"")+". Tocá una y mirá la vista previa animada.";
+  $("#tplCountTitle").textContent=TEMPLATES_CREAR.length+" plantillas";
+  var cur=getTpl();
+  $("#tplInfo").innerHTML="<b>Elegida:</b> "+cur.emoji+" "+esc(cur.name)+" — "+esc(tplDesc(cur))+".";
+}
+function applyTemplate(id,announce){
+  S.crear.tpl=id;
+  var tpl=getTpl();
+  S.text.color="#ffffff";S.text.bg=tpl.bg;S.text.bgOn=true;S.text.bold=true;
+  if(!S.text.str.trim()||S.text.str===S.crear.lastSuggest){
+    S.text.str=tpl.suggest;S.crear.lastSuggest=tpl.suggest;
+  }
+  S.crearT=0.35;
+  renderTemplates();syncAll();
+  if(announce)status("Plantilla “"+tpl.name+"” aplicada: "+tplDesc(tpl)+". Tocá Vista previa animada para verla en movimiento.");
+}
+(function initCrearUI(){
+  var cats=["Todas"].concat(CATS.map(function(c){return c.name}));
+  $("#catRow").innerHTML=cats.map(function(name){
+    return '<button type="button" class="chip'+(name==="Todas"?" on":"")+'" data-cat="'+esc(name)+'">'+esc(name)+"</button>";
+  }).join("");
+  $("#catRow").addEventListener("click",function(e){
+    var b=e.target.closest("[data-cat]");if(!b)return;
+    S.crear.catFilter=b.getAttribute("data-cat");
+    $$("#catRow [data-cat]").forEach(function(el){el.classList.toggle("on",el===b)});
+    renderTemplates();
+  });
+  $("#tplSearch").addEventListener("input",function(){S.crear.search=this.value;renderTemplates()});
+  $("#tplGrid").addEventListener("click",function(e){
+    var b=e.target.closest("[data-tpl]");if(!b)return;
+    applyTemplate(parseInt(b.getAttribute("data-tpl"),10),true);
+  });
+  $("#crearDur").addEventListener("input",function(){
+    S.crear.dur=parseInt(this.value,10);syncControls();render();updateProgress(S.elapsed||0);
+  });
+  $("#crearText").addEventListener("input",function(){
+    S.text.str=this.value;render();
+  });
+  $("#crearText").addEventListener("change",pushHistory);
+  function photoBtn(){ $("#filePhoto").click(); }
+  function demoBtn(){
+    makeDemo(function(img){
+      setPhoto(img,"imagen-de-ejemplo.png");
+      if(S.mode!=="crear")S.mode="crear";
+      syncAll();
+      status("Imagen de ejemplo lista. Elegí una plantilla y tocá Vista previa animada.");
+    });
+  }
+  $("#btnPhotoCrear").addEventListener("click",photoBtn);
+  $("#btnPhotoCrearTop").addEventListener("click",photoBtn);
+  $("#btnDemoCrear").addEventListener("click",demoBtn);
+  $("#btnDemoCrearTop").addEventListener("click",demoBtn);
+  $("#btnMusicCrear").addEventListener("click",function(){$("#fileMusic").click()});
+  $("#btnPreviewCrear").addEventListener("click",function(){
+    if(S.playing){togglePause();return}
+    startPreviewCrear();
+  });
+  function faceCover(mode){
+    S.cover.on=true;S.cover.mode=mode;
+    S.cover.x=30;S.cover.y=16;S.cover.w=40;S.cover.h=30;S.cover.amt=34;
+    S.tool="tapa";pushHistory();syncAll();
+    status(mode==="blur"?"Rostro difuminado: arrastrá la zona sobre la cara y agrandala desde la esquina rosa.":"Rostro pixelado: arrastrá la zona sobre la cara y agrandala desde la esquina rosa.");
+  }
+  $("#btnFaceBlur").addEventListener("click",function(){faceCover("blur")});
+  $("#btnFacePixel").addEventListener("click",function(){faceCover("pixel")});
+  $("#btnFaceSticker").addEventListener("click",function(){
+    S.stickers.push({emoji:"😎",x:50,y:30,size:130});
+    S.tool="sticker";pushHistory();syncAll();
+    status("Sticker sobre la cara: arrastralo con la herramienta Sticker para ubicarlo justo.");
+  });
+  renderTemplates();
+})();
+function playCrear(exporting){
+  return new Promise(function(resolve){
+    S.playing=true;S.paused=false;S.cancel=false;S.elapsed=0;S.curClip=-1;
+    transportUI();applyVolumes();
+    if(actx&&actx.state==="suspended")actx.resume();
+    if(S.music){
+      try{S.music.currentTime=0}catch(e){}
+      var p=S.music.play();if(p&&p.catch)p.catch(function(){});
+    }
+    var active=0,last=performance.now();
+    function tick(now){
+      if(S.cancel){finish(true);return}
+      var dt=Math.min(0.1,(now-last)/1000);last=now;
+      if(!S.paused)active+=dt;
+      S.crearT=clamp(active/S.crear.dur,0,1);
+      drawFrame();
+      updateProgress(Math.min(active,S.crear.dur));
+      if(active>=S.crear.dur){finish(false);return}
+      requestAnimationFrame(tick);
+    }
+    function finish(cancelled){
+      if(S.music)S.music.pause();
+      S.playing=false;S.paused=false;S.crearT=0.35;
+      updateProgress(cancelled?0:S.crear.dur);
+      transportUI();render();
+      resolve(cancelled);
+    }
+    requestAnimationFrame(tick);
+  });
+}
+function startPreviewCrear(){
+  if(!S.photo.img){status("Primero subí una foto o tocá “Imagen de ejemplo”.",true);return}
+  var tpl=getTpl();
+  status("Vista previa animada: “"+tpl.name+"” ("+S.crear.dur+"s). "+tplDesc(tpl)+".");
+  playCrear(false).then(function(cancelled){
+    status(cancelled?"Vista previa parada.":"Vista previa terminada. Si te gusta, bajá a Exportar y descargá tu video creado.");
+  });
+}
+
 /* ---------- Archivos locales ---------- */
 function loadImage(src,cb){
   var img=new Image();
@@ -849,19 +1234,22 @@ function loadImage(src,cb){
 function setPhoto(img,name){
   S.photo.img=img;S.photo.name=name||"";
   S.photo.zoom=100;S.photo.x=0;S.photo.y=0;S.photo.rot=0;S.photo.flip=1;
-  if(S.mode!=="foto")S.mode="foto";
+  if(S.mode==="video")S.mode="foto";
   syncAll();status("Foto lista: "+(name||"imagen")+". Ajustala, ponele texto o tapá lo que quieras y descargala.");
 }
 $("#btnPhoto").addEventListener("click",function(){$("#filePhoto").click()});
 $("#filePhoto").addEventListener("change",function(e){
-  var f=e.target.files[0];if(f)loadImage(URL.createObjectURL(f),function(img){setPhoto(img,f.name)});
-  e.target.value="";
+  var f=e.target.files[0];e.target.value="";
+  if(!f)return;
+  if(f.size>MAX_FILE_BYTES){status("Esa foto pesa "+fmtMB(f.size)+" y supera el máximo de 200 MB por archivo. Elegí una más liviana.",true);return}
+  loadImage(URL.createObjectURL(f),function(img){S.photo.size=f.size;setPhoto(img,f.name);syncAll()});
 });
 $("#btnLogo").addEventListener("click",function(){$("#fileLogo").click()});
 $("#fileLogo").addEventListener("change",function(e){
   var f=e.target.files[0];
+  if(f&&f.size>MAX_FILE_BYTES){status("Ese logo pesa "+fmtMB(f.size)+" y supera el máximo de 200 MB por archivo.",true);e.target.value="";return}
   if(f)loadImage(URL.createObjectURL(f),function(img){
-    S.logo.img=img;S.logo.name=f.name;S.tool="logo";
+    S.logo.img=img;S.logo.name=f.name;S.logo.bytes=f.size;S.tool="logo";
     $("#logoName").textContent="Logo puesto: "+f.name+". Arrastralo o ajustá tamaño y transparencia.";
     syncAll();status("Tu logo quedó sobre la imagen.");
   });
@@ -905,6 +1293,19 @@ $("#btnDemoClip").addEventListener("click",function(){
   });
 });
 
+$("#btnDemoMany").addEventListener("click",function(){
+  makeDemo(function(img){
+    for(var i=0;i<10;i++)S.clips.push({type:"foto",el:img,name:"ejemplo-"+(S.clips.length+1)+".png",url:demoURL,dur:1,trimS:0,trimE:1,photoDur:1,speed:1});
+    if(S.sel<0)S.sel=0;
+    selectClip(S.sel);syncAll();
+    status("Agregadas 10 fotos de ejemplo de 1 segundo. Ya hay "+S.clips.length+" clips ("+fmtTime(totalDur())+"): reproducí o exportá y sale un solo video fusionado.");
+  });
+});
+$("#transitionSel").addEventListener("change",function(){
+  S.transition=this.value;
+  status(S.transition==="fundido"?"Transición: fundido suave entre clips.":"Transición: corte directo entre clips.");
+});
+
 /* ---------- Clips de video ---------- */
 function effDur(cl){
   return cl.type==="foto"?cl.photoDur:Math.max(.1,(cl.trimE-cl.trimS)/cl.speed);
@@ -915,7 +1316,7 @@ function renderClips(){
   $("#clipEmpty").hidden=S.clips.length>0;
   list.innerHTML=S.clips.map(function(cl,i){
     var thumb=cl.type==="foto"?'<img src="'+cl.url+'" alt="">':"▶";
-    var sub=(cl.type==="foto"?"Foto":"Video")+" · dura "+effDur(cl).toFixed(1)+"s"+
+    var sub=(cl.type==="foto"?"Foto":"Video")+(cl.size?" · "+fmtMB(cl.size):"")+" · dura "+effDur(cl).toFixed(1)+"s"+
       (cl.type==="video"?" · recorte "+cl.trimS.toFixed(1)+"–"+cl.trimE.toFixed(1)+"s":"")+
       " · "+cl.speed+"×";
     return '<div class="clip'+(i===S.sel?" sel":"")+'">'+
@@ -926,7 +1327,9 @@ function renderClips(){
       '<button class="iconBtn" type="button" data-clip="down" data-i="'+i+'" aria-label="Bajar clip">↓</button>'+
       '<button class="iconBtn" type="button" data-clip="del" data-i="'+i+'" aria-label="Borrar clip">✕</button></div>';
   }).join("");
-  $("#totalDur").textContent="Duración total: "+fmtTime(totalDur())+" · "+S.clips.length+(S.clips.length===1?" clip":" clips");
+  $("#totalDur").textContent="Duración total estimada: "+fmtTime(totalDur())+" · "+S.clips.length+(S.clips.length===1?" clip":" clips")+" · sale un solo video";
+  var cc=$("#clipCounter");
+  if(cc)cc.innerHTML="<b>"+S.clips.length+(S.clips.length===1?" clip":" clips")+"</b> en la línea de tiempo (acepta 20 o más, videos y fotos mezclados) · duración total estimada <b>"+fmtTime(totalDur())+"</b>"+(S.clips.length>20?" · <b>Muchos clips:</b> si el aparato se traba o la exportación falla, exportá por partes de a 10 y uní los resultados.":"");
   updateProgress(S.elapsed||0);
   syncClipCtl();
 }
@@ -982,10 +1385,14 @@ $("#clipSpeed").addEventListener("change",function(){
 });
 function addClipFile(f){
   return new Promise(function(resolve){
+    if(f.size>MAX_FILE_BYTES){
+      status("“"+f.name+"” pesa "+fmtMB(f.size)+" y supera el máximo de 200 MB por archivo: no se agregó. Recortalo o comprimilo y volvé a subirlo.",true);
+      resolve();return;
+    }
     var url=URL.createObjectURL(f);
     if(f.type.indexOf("image/")===0){
       loadImage(url,function(img){
-        S.clips.push({type:"foto",el:img,name:f.name,url:url,dur:3,trimS:0,trimE:3,photoDur:3,speed:1});
+        S.clips.push({type:"foto",el:img,name:f.name,url:url,size:f.size,dur:3,trimS:0,trimE:3,photoDur:3,speed:1});
         resolve();
       });
     }else if(f.type.indexOf("video/")===0){
@@ -995,7 +1402,7 @@ function addClipFile(f){
       v.onloadedmetadata=function(){
         if(done)return;done=true;
         var d=isFinite(v.duration)&&v.duration>0?v.duration:5;
-        S.clips.push({type:"video",el:v,name:f.name,url:url,dur:d,trimS:0,trimE:d,photoDur:3,speed:1});
+        S.clips.push({type:"video",el:v,name:f.name,url:url,size:f.size,dur:d,trimS:0,trimE:d,photoDur:3,speed:1});
         try{v.currentTime=Math.min(.05,d/2)}catch(e){}
         resolve();
       };
@@ -1013,21 +1420,23 @@ $("#fileClips").addEventListener("change",function(e){
     .then(function(){
       if(S.sel<0&&S.clips.length)S.sel=0;
       selectClip(S.sel);syncAll();
-      status("Clips listos. Ordenalos con ↑ ↓, recortá cada uno y tocá Reproducir.");
+      if(S.clips.length>20||totalDur()>240||projectBytes()>500*1048576)status("Tenés "+S.clips.length+" clips ("+fmtTime(totalDur())+", "+fmtMB(projectBytes())+"). Se puede fusionar todo en un solo video, pero si el aparato se queda sin memoria bajá a 720p o exportá por partes de a 10 clips.",true);
+      else status("Clips listos: "+S.clips.length+" en la línea de tiempo. Ordenalos con ↑ ↓, recortá cada uno y tocá Reproducir.");
     });
 });
 $("#btnMusic").addEventListener("click",function(){$("#fileMusic").click()});
 $("#fileMusic").addEventListener("change",function(e){
   var f=e.target.files[0];e.target.value="";if(!f)return;
+  if(f.size>MAX_FILE_BYTES){status("Esa canción pesa "+fmtMB(f.size)+" y supera el máximo de 200 MB por archivo.",true);return}
   var a=document.createElement("audio");
   a.src=URL.createObjectURL(f);a.preload="auto";a.loop=true;
-  S.music=a;S.musicName=f.name;
+  S.music=a;S.musicName=f.name;S.musicSize=f.size;
   $("#musicName").textContent="Música: "+f.name+" (se repite si el video es más largo).";
   applyVolumes();syncAll();status("Canción agregada. Ajustá el volumen y reproducí para escucharla.");
 });
 $("#btnMusicDel").addEventListener("click",function(){
   if(S.music)S.music.pause();
-  S.music=null;S.musicName="";$("#musicName").textContent="Sin música.";
+  S.music=null;S.musicName="";S.musicSize=0;$("#musicName").textContent="Sin música.";
   syncAll();
 });
 
@@ -1100,7 +1509,7 @@ document.addEventListener("keydown",function(e){
     if(S.tool==="logo"){S.logo.x=clamp(S.logo.x+dx,4,96);S.logo.y=clamp(S.logo.y+dy,4,96)}
   }else if(e.key==="+"||e.key==="=")S.photo.zoom=clamp(S.photo.zoom+5,40,320);
   else if(e.key==="-")S.photo.zoom=clamp(S.photo.zoom-5,40,320);
-  else if(e.key===" "&&S.mode==="video"){S.playing?togglePause():startPreview()}
+  else if(e.key===" "&&S.mode!=="foto"){S.playing?togglePause():startPreview()}
   else used=false;
   if(used){e.preventDefault();syncControls();render()}
 });
@@ -1189,7 +1598,7 @@ function ensureAudio(){
   return audioDest;
 }
 function updateProgress(elapsed){
-  var total=totalDur();
+  var total=S.mode==="crear"?S.crear.dur:totalDur();
   S.elapsed=elapsed;
   $("#progBar").style.width=(total>0?clamp(elapsed/total*100,0,100):0)+"%";
   $("#timeLbl").textContent=fmtTime(elapsed)+" / "+fmtTime(total);
@@ -1198,6 +1607,8 @@ function transportUI(){
   $("#btnPlay").textContent=S.playing?(S.paused?"▶ Seguir":"▶ Reproduciendo…"):"▶ Reproducir";
   $("#btnExportVideo").disabled=S.exporting;
   $("#btnExportCancel").hidden=!S.exporting;
+  var bec=$("#btnExportCrear");if(bec)bec.disabled=S.exporting;
+  var bcc=$("#btnExportCancelCrear");if(bcc)bcc.hidden=!S.exporting;
 }
 var expCanvas=document.createElement("canvas"),expCtx=expCanvas.getContext("2d");
 function drawFrame(){
@@ -1219,8 +1630,10 @@ function playClip(cl,before){
         if(S.cancel){v.pause();resolve();return}
         if(S.paused){requestAnimationFrame(tick);return}
         if(v.paused&&!v.ended){var p=v.play();if(p&&p.catch)p.catch(function(){})}
-        drawFrame();
-        updateProgress(before+clamp((v.currentTime-cl.trimS)/cl.speed,0,effDur(cl)));
+        var loc=clamp((v.currentTime-cl.trimS)/cl.speed,0,effDur(cl));
+        CLIPFADE=S.transition==="fundido"?clamp(Math.max(0,0.4-loc)/0.4,0,1)*0.9+clamp(Math.max(0,0.4-(effDur(cl)-loc))/0.4,0,1)*0.9:0;
+        drawFrame();CLIPFADE=0;
+        updateProgress(before+loc);
         if(v.currentTime>=cl.trimE-0.03||v.ended){v.pause();resolve();return}
         requestAnimationFrame(tick);
       }
@@ -1235,7 +1648,9 @@ function playClip(cl,before){
         if(S.cancel){resolve();return}
         var dt=(now-last)/1000;last=now;
         if(!S.paused)active+=dt;
-        drawFrame();updateProgress(before+Math.min(active,cl.photoDur));
+        CLIPFADE=S.transition==="fundido"?clamp(Math.max(0,0.4-active)/0.4,0,1)*0.9+clamp(Math.max(0,0.4-(cl.photoDur-active))/0.4,0,1)*0.9:0;
+        drawFrame();CLIPFADE=0;
+        updateProgress(before+Math.min(active,cl.photoDur));
         if(active>=cl.photoDur){resolve();return}
         requestAnimationFrame(tickP);
       }
@@ -1277,6 +1692,7 @@ function playSequence(exporting){
 }
 function startPreview(){
   if(S.playing){togglePause();return}
+  if(S.mode==="crear"){startPreviewCrear();return}
   if(!S.clips.length){status("Subí al menos un video o una foto para reproducir.",true);return}
   status("Reproduciendo vista previa…");
   playSequence(false).then(function(cancelled){
@@ -1316,11 +1732,12 @@ function pickMime(){
 $("#btnExportCancel").addEventListener("click",function(){
   if(S.exporting){S.cancel=true;S.paused=false;status("Cancelando exportación…",true)}
 });
-function doExport(mime,isRetry){
-  var size=canvasSize(EXPORT_VIDEO);
+function doExport(mime,isRetry,kind){
+  var crear=kind==="crear";
+  var size=exportVideoSize();
   expCanvas.width=size[0];expCanvas.height=size[1];
-  drawScene(expCtx,size[0],size[1],S.clips[0].el,false);
-  var hasAudio=!!S.music||S.clips.some(function(cl){return cl.type==="video"});
+  drawScene(expCtx,size[0],size[1],crear?S.photo.img:S.clips[0].el,false);
+  var hasAudio=crear?!!S.music:(!!S.music||S.clips.some(function(cl){return cl.type==="video"}));
   var stream;
   try{
     var tracks=expCanvas.captureStream(30).getVideoTracks();
@@ -1335,20 +1752,21 @@ function doExport(mime,isRetry){
   }
   var chunks=[],rec;
   try{
-    rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:8000000,audioBitsPerSecond:192000});
+    rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:S.quality==="1080"?14000000:8000000,audioBitsPerSecond:192000});
   }catch(e){
     try{rec=new MediaRecorder(stream)}catch(e2){
       status("Este navegador rechazó la exportación de video.",true);return;
     }
   }
   rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onerror=function(){status("La exportación falló, probablemente por memoria del aparato. Bajá la calidad a 720p o exportá por partes (de a 10 clips).",true)};
   var stopped=new Promise(function(res){rec.onstop=res});
   S.exporting=true;transportUI();
   var ext=mime.indexOf("mp4")>=0?"mp4":"webm";
-  status("Exportando video "+ext.toUpperCase()+" en tiempo real ("+fmtTime(totalDur())+"). No cierres la app…");
+  status("Exportando video "+ext.toUpperCase()+" en tiempo real ("+fmtTime(crear?S.crear.dur:totalDur())+"). No cierres la app…");
   var begin=function(){
     try{rec.start(250)}catch(e){}
-    playSequence(true).then(function(cancelled){
+    (crear?playCrear(true):playSequence(true)).then(function(cancelled){
       try{rec.stop()}catch(e){}
       return stopped.then(function(){
         S.exporting=false;transportUI();render();
@@ -1361,14 +1779,14 @@ function doExport(mime,isRetry){
           });
           if(!isRetry&&ext==="mp4"&&webm){
             status("El MP4 salió vacío en este navegador; reintento automático en WebM…",true);
-            setTimeout(function(){doExport(webm,true)},400);
+            setTimeout(function(){doExport(webm,true,kind)},400);
             return;
           }
-          status("La exportación salió vacía. Probá de nuevo o con un clip más corto.",true);return;
+          status("La exportación salió vacía, probablemente por memoria del aparato. Bajá la calidad a 720p, probá con clips más cortos o exportá por partes.",true);return;
         }
-        downloadBlob(blob,"multiverso-video."+ext);
+        downloadBlob(blob,(crear?"multiverso-video-creado.":"multiverso-video.")+ext);
         var peso=blob.size>=1048576?(blob.size/1048576).toFixed(1)+" MB":Math.max(1,Math.round(blob.size/1024))+" KB";
-        status("Video listo y descargado: multiverso-video."+ext+" ("+peso+", "+fmtTime(totalDur())+"). Buscalo en tus descargas.");
+        status("Video listo y descargado: "+(crear?"multiverso-video-creado.":"multiverso-video.")+ext+" ("+peso+", "+fmtTime(crear?S.crear.dur:totalDur())+"). Buscalo en tus descargas.");
       });
     });
   };
@@ -1384,7 +1802,20 @@ $("#btnExportVideo").addEventListener("click",function(){
     status("Este navegador no permite exportar video. Abrí el editor en Chrome, Edge o Safari reciente; tus clips quedan acá para la vista previa.",true);
     return;
   }
-  doExport(mime,false);
+  doExport(mime,false,"video");
+});
+$("#btnExportCrear").addEventListener("click",function(){
+  if(S.exporting)return;
+  if(!S.photo.img){status("Primero subí una foto o tocá “Imagen de ejemplo” para crear el video.",true);return}
+  var mime=pickMime();
+  if(!mime||!expCanvas.captureStream){
+    status("Este navegador no permite exportar video. Abrí el editor en Chrome, Edge o Safari reciente; la vista previa animada funciona igual.",true);
+    return;
+  }
+  doExport(mime,false,"crear");
+});
+$("#btnExportCancelCrear").addEventListener("click",function(){
+  if(S.exporting){S.cancel=true;S.paused=false;status("Cancelando exportación…",true)}
 });
 
 /* ---------- Instalar app ---------- */
@@ -1417,18 +1848,28 @@ if(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches){
   $("#installNote").textContent="Ya estás usando la app instalada. Todo sigue funcionando en tu aparato, sin subir nada.";
 }
 
+$("#qualitySel").addEventListener("change",function(){
+  S.quality=this.value;updateOutNotes();
+  status(S.quality==="1080"?"Calidad 1080p: más detalle y archivo más pesado. Si falla por memoria, volvé a 720p.":"Calidad 720p: recomendada para celular, archivo más liviano.");
+});
+function updateNet(){
+  var el=$("#netStatus");if(!el)return;
+  el.textContent=navigator.onLine?
+    "🟢 En línea · la edición es local, nada se sube.":
+    "🔴 Sin internet (offline) · seguís editando local en tu aparato.";
+}
+window.addEventListener("online",function(){updateNet();status("Volvió internet. Igual tu edición sigue siendo local: nada se sube.")});
+window.addEventListener("offline",function(){updateNet();status("Sin internet: la app sigue funcionando offline y tu edición es local.",true)});
+updateNet();
+if("serviceWorker" in navigator){
+  try{navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}
+}
+
 /* ---------- Inicio ---------- */
 syncAll();
 pushHistory();
 transportUI();
 updateOutNotes();
-</script>
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
-  });
-}
 </script>
 </body>
 </html>
