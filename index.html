@@ -201,7 +201,11 @@ footer{max-width:1280px;margin:0 auto;padding:0 16px 40px;color:var(--mut);font-
 .galFoot{display:flex;align-items:center;gap:12px;padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));border-top:1px solid var(--line);background:#fff}
 .galFoot .count{flex:1;font-size:16px;font-weight:800;min-width:0}
 #btnGalClear{width:48px;height:48px;border:0;background:transparent;font-size:22px;border-radius:50%}
-#btnGalGo{width:66px;height:66px;border-radius:50%;border:0;background:#c9c9d1;color:#fff;font-size:30px;font-weight:800;flex:0 0 auto}
+#btnGalGo{min-width:66px;height:60px;border-radius:999px;border:0;background:#c9c9d1;color:#fff;font-size:17px;font-weight:850;flex:0 0 auto;padding:0 20px}
+.filePick{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.galMsg{margin:0 16px 10px;padding:11px 14px;border-radius:12px;background:#e8f7ee;color:#14532d;font-size:14.5px;font-weight:700;line-height:1.45}
+.galMsg.warn{background:#fdecec;color:#7f1d1d}
+.galItem .fname{position:absolute;left:6px;right:6px;bottom:6px;color:#fff;font-size:11px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 #btnGalGo.ready{background:var(--acc);box-shadow:0 6px 18px rgba(255,90,31,.4)}
 .helpBody{overflow-y:auto;padding:8px 20px calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:grid;gap:14px;align-content:start;max-width:720px;width:100%;margin:0 auto}
 .helpBody h3{margin:8px 0 0;font-size:17px}
@@ -652,11 +656,12 @@ footer{max-width:1280px;margin:0 auto;padding:0 16px 40px;color:var(--mut);font-
     <button class="btn" id="btnGalDemo" type="button">Probar con 3 ejemplos</button>
     <span class="note">Tocá las miniaturas para marcar o desmarcar. El número es el orden en la línea de tiempo.</span>
   </div>
+  <div class="galMsg" id="galMsg" hidden role="status"></div>
   <div class="galGrid" id="galGrid"></div>
   <div class="galFoot">
     <button id="btnGalClear" type="button" aria-label="Borrar la selección">🗑</button>
     <div class="count" id="galCount">0 vídeos / 0 fotos seleccionados</div>
-    <button id="btnGalGo" type="button" aria-label="Continuar">→</button>
+    <button id="btnGalGo" type="button" aria-label="Continuar">Continuar →</button>
   </div>
 </div>
 
@@ -685,12 +690,12 @@ footer{max-width:1280px;margin:0 auto;padding:0 16px 40px;color:var(--mut);font-
   </div>
 </div>
 
-<input type="file" id="filePhoto" accept="image/*" hidden>
-<input type="file" id="fileClips" accept="video/*,image/*" multiple hidden>
-<input type="file" id="fileMusic" accept="audio/*" hidden>
-<input type="file" id="fileLogo" accept="image/*" hidden>
-<input type="file" id="fileGallery" accept="video/*,image/*" multiple hidden>
-<input type="file" id="fileVoice" accept="audio/*" hidden>
+<input type="file" id="filePhoto" accept="image/*" class="filePick" aria-hidden="true" tabindex="-1">
+<input type="file" id="fileClips" accept="video/*,image/*" multiple class="filePick" aria-hidden="true" tabindex="-1">
+<input type="file" id="fileMusic" accept="audio/*" class="filePick" aria-hidden="true" tabindex="-1">
+<input type="file" id="fileLogo" accept="image/*" class="filePick" aria-hidden="true" tabindex="-1">
+<input type="file" id="fileGallery" accept="video/*,image/*" multiple class="filePick" aria-hidden="true" tabindex="-1">
+<input type="file" id="fileVoice" accept="audio/*" class="filePick" aria-hidden="true" tabindex="-1">
 
 <script>
 "use strict";
@@ -1449,10 +1454,27 @@ function startPreviewCrear(){
 }
 
 /* ---------- Archivos locales ---------- */
-function loadImage(src,cb){
+function fileKind(f){
+  var t=(f&&f.type)||"";
+  if(t.indexOf("image/")===0)return "foto";
+  if(t.indexOf("video/")===0)return "video";
+  var m=((f&&f.name)||"").toLowerCase().match(/\.([a-z0-9]+)$/),e=m?m[1]:"";
+  if(["jpg","jpeg","png","gif","webp","bmp","heic","heif","avif","svg","jfif"].indexOf(e)>=0)return "foto";
+  if(["mp4","mov","m4v","mkv","webm","3gp","avi","mpg","mpeg"].indexOf(e)>=0)return "video";
+  return "";
+}
+function galMsg(msg,warn){
+  var el=$("#galMsg");if(!el)return;
+  if(!msg){el.hidden=true;el.textContent="";return}
+  el.hidden=false;el.textContent=msg;el.className="galMsg"+(warn?" warn":"");
+}
+function loadImage(src,cb,onerr){
   var img=new Image();
   img.onload=function(){cb(img)};
-  img.onerror=function(){status("No se pudo leer esa imagen. Probá con JPG o PNG.",true)};
+  img.onerror=function(){
+    if(onerr){onerr();return}
+    status("No se pudo leer esa imagen. Si es HEIC, convertila a JPG; si no, probá con JPG o PNG.",true);
+  };
   img.src=src;
 }
 function setPhoto(img,name){
@@ -1617,12 +1639,17 @@ function addClipFile(f){
       resolve();return;
     }
     var url=URL.createObjectURL(f);
-    if(f.type.indexOf("image/")===0){
+    var kind=fileKind(f);
+    if(kind==="foto"){
       loadImage(url,function(img){
         S.clips.push({type:"foto",el:img,name:f.name,url:url,size:f.size,dur:3,trimS:0,trimE:3,photoDur:3,speed:1,vol:100});
         resolve();
+      },function(){
+        URL.revokeObjectURL(url);
+        status("No se pudo cargar la foto \u201c"+f.name+"\u201d. Si es HEIC, convertila a JPG y volvé a elegirla.",true);
+        resolve();
       });
-    }else if(f.type.indexOf("video/")===0){
+    }else if(kind==="video"){
       var v=document.createElement("video");
       v.src=url;v.preload="auto";v.playsInline=true;v.muted=true;
       var done=false;
@@ -1635,7 +1662,7 @@ function addClipFile(f){
       };
       v.onerror=function(){if(!done){done=true;status("No se pudo leer el video "+f.name+". Probá MP4 o WebM.",true);resolve()}};
       setTimeout(function(){if(!done){done=true;status("Ese video tardó demasiado en cargar: "+f.name,true);resolve()}},15000);
-    }else{status("Archivo no compatible: "+f.name,true);resolve()}
+    }else{URL.revokeObjectURL(url);status("Archivo no compatible: \u201c"+f.name+"\u201d. Elegí una foto (JPG/PNG) o un video (MP4).",true);resolve()}
   });
 }
 $("#btnClips").addEventListener("click",function(){openGallery("clips")});
@@ -1741,7 +1768,7 @@ dz.addEventListener("drop",function(e){
   e.preventDefault();
   var files=Array.prototype.slice.call(e.dataTransfer.files);
   if(!files.length)return;
-  if(S.mode==="foto"&&files[0].type.indexOf("image/")===0){
+  if(S.mode==="foto"&&fileKind(files[0])==="foto"){
     loadImage(URL.createObjectURL(files[0]),function(img){setPhoto(img,files[0].name)});
   }else{
     if(S.mode!=="video")setMode("video");
@@ -2449,13 +2476,14 @@ function panelPip(body){
 function setPipFile(f,url){
   if(f.size>MAX_FILE_BYTES){status("Ese archivo pesa "+fmtMB(f.size)+" y supera el máximo de 200 MB.",true);return}
   url=url||URL.createObjectURL(f);
-  if(f.type.indexOf("image/")===0){
+  var pipKind=fileKind(f);
+  if(pipKind==="foto"){
     loadImage(url,function(img){
       S.pip={el:img,type:"foto",url:url,name:f.name,x:74,y:74,size:34,op:100};
       S.tool="pip";syncAll();openToolRefresh("pip");
       status("Ventanita PIP puesta. Arrastrala sobre la vista previa.");
-    });
-  }else if(f.type.indexOf("video/")===0){
+    },function(){status("No se pudo cargar esa foto para PIP. Si es HEIC, convertila a JPG.",true)});
+  }else if(pipKind==="video"){
     var v=document.createElement("video");
     v.src=url;v.preload="auto";v.playsInline=true;v.muted=true;v.loop=true;
     v.onloadedmetadata=function(){
@@ -2630,25 +2658,34 @@ function openGallery(purpose){
   gallery.purpose=purpose||"clips";
   $("#gallery").hidden=false;
   $("#galTitle").textContent=gallery.purpose==="pip"?"Materiales · PIP":"Materiales";
+  if(!gallery.pending.length)galMsg("");
   renderGallery();
 }
 function closeGallery(){$("#gallery").hidden=true}
 function stageFiles(files){
-  var added=0,skipped=0;
+  var added=0,tooBig=0,bad=[];
   Array.prototype.slice.call(files).forEach(function(f){
-    var isImg=f.type.indexOf("image/")===0,isVid=f.type.indexOf("video/")===0;
-    if(!isImg&&!isVid)return;
-    if(f.size>MAX_FILE_BYTES){skipped++;return}
-    var item={file:f,url:URL.createObjectURL(f),type:isVid?"video":"foto",dur:null,sel:true};
+    var kind=fileKind(f);
+    if(!kind){bad.push(f.name||"archivo");return}
+    if(f.size>MAX_FILE_BYTES){tooBig++;return}
+    var item={file:f,url:URL.createObjectURL(f),type:kind,dur:null,sel:true};
     gallery.pending.push(item);added++;
-    if(isVid){
+    if(kind==="video"){
       var v=document.createElement("video");
       v.preload="metadata";v.muted=true;v.src=item.url;
       v.onloadedmetadata=function(){item.dur=v.duration;renderGallery()};
     }
   });
-  if(skipped)status(skipped+" archivo(s) superan el máximo de 200 MB y no se agregaron.",true);
-  if(added)renderGallery();
+  if(added&&gallery.tab!=="todas"&&!gallery.pending.some(function(it){
+    return gallery.tab==="video"?it.type==="video":it.type==="foto";
+  }))gallery.tab="todas";
+  renderGallery();
+  var notes=[];
+  if(added)notes.push(added+(added===1?" archivo listo":" archivos listos")+" y marcado"+(added===1?"":"s")+". Tocá \u201cContinuar \u2192\u201d para pasarlo"+(added===1?"":"s")+" a la edición.");
+  if(tooBig)notes.push(tooBig+" archivo(s) superan el máximo de 200 MB y no se agregaron.");
+  if(bad.length)notes.push("No se pudo reconocer: "+bad.join(", ")+". Elegí fotos JPG/PNG o videos MP4.");
+  if(!added&&!notes.length)notes.push("No llegó ningún archivo. Tocá \u201cElegir de mi galería\u201d y marcá las fotos o videos.");
+  galMsg(notes.join(" "),!added);
 }
 function renderGallery(){
   $$("[data-galtab]").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-galtab")===gallery.tab)});
@@ -2663,10 +2700,11 @@ function renderGallery(){
   }else{
     grid.innerHTML=items.map(function(it){
       var idx=gallery.pending.indexOf(it);
-      var media=it.type==="foto"?'<img src="'+it.url+'" alt="">':'<video src="'+it.url+'#t=0.1" muted playsinline preload="metadata"></video>';
+      var media=it.type==="foto"?'<img src="'+it.url+'" alt="" onerror="this.style.display=\'none\'">':'<video src="'+it.url+'#t=0.1" muted playsinline preload="metadata"></video>';
       return '<button type="button" class="galItem'+(it.sel?" sel":"")+'" data-gal="'+idx+'" aria-label="'+esc(it.file.name)+'">'+media+
         '<span class="kind">'+(it.type==="video"?"VÍDEO":"FOTO")+"</span>"+
         (it.type==="video"&&it.dur?'<span class="dur">'+fmtTime(it.dur)+"</span>":"")+
+        '<span class="fname">'+esc(it.file.name)+"</span>"+
         (it.sel?'<span class="ord">'+order[idx]+"</span>":"")+"</button>";
     }).join("");
   }
@@ -2693,6 +2731,8 @@ function galleryContinue(){
     var one=sel[0];keepUrl=one.url;
     loadImage(one.url,function(img){
       S.photo.size=one.file.size;setPhoto(img,one.file.name);syncAll();
+    },function(){
+      status("No se pudo cargar la foto \u201c"+one.file.name+"\u201d. Si es HEIC, convertila a JPG y volvé a elegirla con +.",true);
     });
     cleanup();return;
   }
@@ -2703,8 +2743,13 @@ function galleryContinue(){
   var firstNew=S.clips.length;
   files.reduce(function(p,f){return p.then(function(){return addClipFile(f)})},Promise.resolve())
     .then(function(){
-      selectClip(Math.min(firstNew,S.clips.length-1));syncAll();
-      status(S.clips.length+" clips en la línea de tiempo ("+fmtTime(totalDur())+"). Tocá ▶ para reproducir, ordenalos con ‹ › y GUARDAR exporta un solo video.");
+      var nuevos=S.clips.length-firstNew;
+      if(!nuevos){
+        status("Ningún archivo se pudo cargar. Probá con fotos JPG/PNG o videos MP4 tocando + de nuevo.",true);
+        syncAll();return;
+      }
+      selectClip(firstNew);syncAll();
+      status(nuevos+(nuevos===1?" archivo agregado":" archivos agregados")+" · "+S.clips.length+" clips en la línea de tiempo ("+fmtTime(totalDur())+"). Tocá ▶ para reproducir, ordenalos con ‹ › y GUARDAR exporta un solo video.");
     });
 }
 
@@ -2837,12 +2882,15 @@ $$("[data-galtab]").forEach(function(b){
 $("#btnGalClose").addEventListener("click",closeGallery);
 $("#btnGalChoose").addEventListener("click",function(){
   var inp=$("#fileGallery");
-  inp.accept=gallery.tab==="video"?"video/*":gallery.tab==="foto"?"image/*":"video/*,image/*";
+  inp.accept=gallery.tab==="video"?"video/*":gallery.tab==="foto"?"image/*":"image/*,video/*";
+  inp.value="";
   inp.click();
 });
 $("#fileGallery").addEventListener("change",function(e){
-  var files=e.target.files;e.target.value="";
+  var files=Array.prototype.slice.call(e.target.files);
+  e.target.value="";
   if(files.length)stageFiles(files);
+  else galMsg("No llegó ningún archivo. Tocá \u201cElegir de mi galería\u201d y marcá las fotos o videos.",true);
 });
 $("#galGrid").addEventListener("click",function(e){
   var b=e.target.closest("[data-gal]");if(!b)return;
@@ -2851,7 +2899,7 @@ $("#galGrid").addEventListener("click",function(e){
 });
 $("#btnGalClear").addEventListener("click",function(){
   gallery.pending.forEach(function(it){URL.revokeObjectURL(it.url)});
-  gallery.pending=[];renderGallery();
+  gallery.pending=[];galMsg("");renderGallery();
 });
 $("#btnGalGo").addEventListener("click",galleryContinue);
 $("#btnGalDemo").addEventListener("click",function(){

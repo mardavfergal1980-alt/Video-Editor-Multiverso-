@@ -1,4 +1,4 @@
-const CACHE = "video-editor-multiverso-v3";
+const CACHE = "video-editor-multiverso-v4";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
